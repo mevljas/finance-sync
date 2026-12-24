@@ -31,4 +31,4 @@ Managing personal finances across multiple European brokers and fintech platform
 ## 4. Non-Functional Requirements
 - **Zero Secrets**: No credentials or personal UUIDs in git history.
 - **Mock Mode**: Full support for `USE_MOCK_DATA=true` and `DRY_RUN=true` for offline testing and CI verification.
-- **Polling Intervals**: IBKR every 6 hours (`21600s`), Trade Republic every 15 minutes (`900s`).
+- **Cron Scheduling**: Configured per worker via standard 5-field Unix cron expressions (`IBKR_CRON_SCHEDULE="0 */6 * * *"` and `TR_CRON_SCHEDULE="*/15 * * * *"` by default, evaluated in `SYNC_TIMEZONE` / `TZ`).

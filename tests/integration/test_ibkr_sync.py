@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import json
-from datetime import time
 from pathlib import Path
+from typing import Any
 
 import httpx
 import pytest
@@ -230,14 +230,14 @@ def test_ibkr_worker_purge_existing_records_in_dry_run_and_live(
         assert delete_route.call_count == 1
 
 
-def test_ibkr_worker_run_forever_and_cli_start_time(
+def test_ibkr_worker_run_forever_and_cli_cron(
     test_settings: Settings,
     dedup_store: DeduplicationStore,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """Verify IBKRWorker.run_forever and CLI --start-time pass start_time to scheduler."""
-    captured: dict[str, object] = {}
+    """Verify IBKRWorker.run_forever and CLI --cron pass cron_expression to scheduler."""
+    captured: dict[str, Any] = {}
 
     def fake_run_periodic_sync(**kwargs: object) -> None:
         captured.update(kwargs)
@@ -247,7 +247,7 @@ def test_ibkr_worker_run_forever_and_cli_start_time(
     scheduled_settings = test_settings.model_copy(
         update={
             "use_mock_data": True,
-            "sync_start_time": time(8, 15),
+            "ibkr_cron_schedule": "15 8 20 * *",
             "sync_timezone": "UTC",
         }
     )
@@ -256,16 +256,15 @@ def test_ibkr_worker_run_forever_and_cli_start_time(
         worker.run_forever()
 
     assert captured["worker_name"] == "IBKR"
-    assert captured["interval_seconds"] == scheduled_settings.ibkr_poll_interval_seconds
-    assert captured["start_time"] == time(8, 15)
+    assert captured["cron_expression"] == "15 8 20 * *"
     assert captured["timezone_name"] == "UTC"
 
     captured.clear()
     monkeypatch.setenv("USE_MOCK_DATA", "true")
     monkeypatch.setenv("SQLITE_DB_PATH", str(tmp_path / "cli_ibkr.db"))
     monkeypatch.setenv("SYNC_TIMEZONE", "UTC")
-    assert ibkr_main(["--start-time", "09:45"]) == 0
-    assert captured["start_time"] == time(9, 45)
+    assert ibkr_main(["--cron", "45 9 * * 1-5"]) == 0
+    assert captured["cron_expression"] == "45 9 * * 1-5"
     assert captured["timezone_name"] == "UTC"
 
 

@@ -1,6 +1,6 @@
 # ADR-0009: Scheduled Sync Start Time (`SYNC_START_TIME`) and Anchored Polling
 
-- **Status**: Accepted
+- **Status**: Superseded by [ADR-0015](./0015-per-service-cron-scheduling.md)
 - **Date**: 2026-11-18
 - **Deciders**: User, Antigravity Agent
 

@@ -27,7 +27,7 @@ from shared.couchdb import (
 from shared.database import DeduplicationStore, SeenRecordEntry, compute_record_hash
 from shared.discord import attach_discord_error_handler
 from shared.mock_data import load_mock_ibkr_xml
-from shared.scheduler import parse_start_time, run_periodic_sync
+from shared.scheduler import parse_cron_expression, run_periodic_sync
 
 from ibkr_worker.flex_client import (
     FlexClient,
@@ -359,12 +359,11 @@ class IBKRWorker:
         )
 
     def run_forever(self) -> None:
-        """Continuously poll IBKR Flex Web Service at configured interval."""
+        """Run IBKR Flex Web Service sync on the configured Unix cron schedule."""
         run_periodic_sync(
             worker_name="IBKR",
-            interval_seconds=self.settings.ibkr_poll_interval_seconds,
+            cron_expression=self.settings.ibkr_cron_schedule,
             sync_fn=self.sync_once,
-            start_time=self.settings.sync_start_time,
             timezone_name=self.settings.sync_timezone,
         )
 
@@ -403,10 +402,10 @@ def main(argv: list[str] | None = None) -> int:
         help="Path to IBKR Flex XML file(s) or a directory of *.xml files (implies --once)",
     )
     parser.add_argument(
-        "--start-time",
+        "--cron",
         type=str,
         default=None,
-        help="Optional daily start time (HH:MM or HH:MM:SS) overriding SYNC_START_TIME",
+        help="Optional 5-field Unix cron schedule (or @macro) overriding IBKR_CRON_SCHEDULE",
     )
     args = parser.parse_args(argv)
 
@@ -414,8 +413,8 @@ def main(argv: list[str] | None = None) -> int:
     updates: dict[str, Any] = {}
     if args.dry_run or args.dry_run_output is not None:
         updates["dry_run"] = True
-    if args.start_time is not None:
-        updates["sync_start_time"] = parse_start_time(args.start_time)
+    if args.cron is not None:
+        updates["ibkr_cron_schedule"] = parse_cron_expression(args.cron).expression
     if updates:
         settings = settings.model_copy(update=updates)
 

@@ -27,6 +27,7 @@ Before modifying code, consult these source-of-truth documents in `docs/`:
   - [`0013-tr-saveback-zero-cost-asset-transactions.md`](./docs/adr/0013-tr-saveback-zero-cost-asset-transactions.md)
   - [`0014-ibkr-trade-date-cash-and-fx-fallback.md`](./docs/adr/0014-ibkr-trade-date-cash-and-fx-fallback.md)
   - [`0014-tr-card-categorization-detail-v2-and-mcc.md`](./docs/adr/0014-tr-card-categorization-detail-v2-and-mcc.md)
+  - [`0015-per-service-cron-scheduling.md`](./docs/adr/0015-per-service-cron-scheduling.md)
 
 ---
 

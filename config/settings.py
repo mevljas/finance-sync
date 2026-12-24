@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import re
-from datetime import UTC, datetime, time
+from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 from zoneinfo import ZoneInfoNotFoundError
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from shared.scheduler import parse_start_time, resolve_timezone
+from shared.scheduler import parse_cron_expression, resolve_timezone
 
 # Deterministic BudgetBakers Wallet system category UUIDs
 CATEGORY_INVESTMENTS = "5c5c232a-005a-8000-8000-000000000000"
@@ -355,19 +355,10 @@ class Settings(BaseSettings):
         default=Path("/app/data/finance_sync.db"),
         alias="SQLITE_DB_PATH",
     )
-    sync_start_time: time | None = Field(
-        default=None,
-        alias="SYNC_START_TIME",
-    )
     sync_timezone: str | None = Field(
         default=None,
         alias="SYNC_TIMEZONE",
     )
-
-    @field_validator("sync_start_time", mode="before")
-    @classmethod
-    def _validate_sync_start_time(cls, value: str | time | None) -> time | None:
-        return parse_start_time(value)
 
     @field_validator("sync_timezone", mode="before")
     @classmethod
@@ -451,9 +442,9 @@ class Settings(BaseSettings):
         default="000000",
         alias="IBKR_FLEX_QUERY_ID",
     )
-    ibkr_poll_interval_seconds: int = Field(
-        default=21600,
-        alias="IBKR_POLL_INTERVAL_SECONDS",
+    ibkr_cron_schedule: str = Field(
+        default="0 */6 * * *",
+        alias="IBKR_CRON_SCHEDULE",
     )
     ibkr_flex_wait_seconds: float = Field(
         default=10.0,
@@ -486,14 +477,20 @@ class Settings(BaseSettings):
         default=Path("/app/data"),
         alias="TR_SESSION_DIR",
     )
-    tr_poll_interval_seconds: int = Field(
-        default=900,
-        alias="TR_POLL_INTERVAL_SECONDS",
+    tr_cron_schedule: str = Field(
+        default="*/15 * * * *",
+        alias="TR_CRON_SCHEDULE",
     )
     tr_card_cutoff_date: datetime = Field(
         default=datetime(2026, 11, 1, 9, 0, 0, tzinfo=UTC),
         alias="TR_CARD_CUTOFF_DATE",
     )
+
+    @field_validator("ibkr_cron_schedule", "tr_cron_schedule", mode="before")
+    @classmethod
+    def _validate_cron_schedule(cls, value: str) -> str:
+        schedule = parse_cron_expression(value)
+        return schedule.expression
 
     # Discord Bot (2FA Renewal & Optional Error Notifications)
     discord_bot_token: SecretStr = Field(

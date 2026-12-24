@@ -11,8 +11,8 @@ flowchart LR
     end
 
     subgraph Homelab["Docker Compose / Portainer Stack"]
-        IW["ibkr_worker\n(Polling: 6h)"]
-        TW["tr_worker\n(Polling: 15m)"]
+        IW["ibkr_worker\n(Cron: 0 */6 * * *)"]
+        TW["tr_worker\n(Cron: */15 * * * *)"]
         subgraph Volume["/app/data (Shared Persistent Volume)"]
             SQLITE[("finance_sync.db\nSQLite WAL Mode")]
             TRSESS[("TR Session & Cookies")]
@@ -41,11 +41,11 @@ flowchart LR
 ### `config/settings.py`
 - Centralizes all environment configuration using `pydantic_settings.BaseSettings`.
 - Holds normalized Slovenian/European merchant keyword rules (`DEFAULT_MERCHANT_CATEGORY_RULES`), ISO 18245 `MCC_CATEGORY_MAP`, and Trade Republic semantic hint rules (`TR_HINT_CATEGORY_MAP`) for card transactions (see ADR-0014).
-- Exposes `use_mock_data`, `dry_run`, `sync_start_time` (`SYNC_START_TIME`), and `sync_timezone` (`SYNC_TIMEZONE`) settings.
+- Exposes `use_mock_data`, `dry_run`, `ibkr_cron_schedule` (`IBKR_CRON_SCHEDULE`), `tr_cron_schedule` (`TR_CRON_SCHEDULE`), and `sync_timezone` (`SYNC_TIMEZONE`) settings.
 
 ### `shared/scheduler.py`
-- Implements `parse_start_time`, `resolve_timezone`, `compute_next_scheduled_run`, and `run_periodic_sync` shared by `ibkr_worker` and `tr_worker` (see ADR-0009).
-- Runs immediately on startup when `SYNC_START_TIME` is unset or when today's start time has already passed (anchoring subsequent runs to tomorrow's `SYNC_START_TIME + k * interval`), or waits until today's `SYNC_START_TIME` when started earlier.
+- Implements `CronSchedule`, `parse_cron_expression`, `resolve_timezone`, `next_cron_run`, and `run_periodic_sync` shared by `ibkr_worker` and `tr_worker` (see ADR-0015, superseding ADR-0009).
+- Evaluates standard 5-field Unix cron expressions and `@macros` in `SYNC_TIMEZONE` / `TZ`, waiting until the next matching cron tick on startup and skipping missed ticks on overrun.
 
 ### `shared/discord.py`
 - Shared Discord REST API v10 client (including `get_gateway_url()` for Gateway WebSocket discovery) and optional `DiscordErrorHandler` (`ERROR`-level `logging.Handler`) attached by both `ibkr_worker` and `tr_worker` when `DISCORD_BOT_TOKEN` and `DISCORD_CHANNEL_ID` are configured (`has_discord == True`), with secret masking, 2000-character truncation, and dry-run/mock suppression (see ADR-0010).
